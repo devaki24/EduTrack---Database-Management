@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTrack | Authentication Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: { 500: '#3b82f6', 600: '#2563eb' },
+                        dark: {
+                            900: '#000000', 800: '#0A0A0A', 700: '#111111', 600: '#1A1A1A',
+                            border: '#2A2A2A', text: '#A1A1A1', textHeading: '#EDEDED'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #0A0A0A; color: #A1A1A1; }
+        .glass-panel { background: rgba(17, 17, 17, 0.7); backdrop-filter: blur(20px); border: 1px solid #2A2A2A; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen relative overflow-hidden">
+    <!-- Ambient Background Lighting -->
+    <div class="absolute top-[-20%] left-[20%] w-[500px] h-[500px] bg-brand-500/20 blur-[120px] rounded-full pointer-events-none"></div>
+    <div class="absolute bottom-[-20%] right-[10%] w-[400px] h-[400px] bg-purple-500/20 blur-[120px] rounded-full pointer-events-none"></div>
+
+    <div class="w-full max-w-md relative z-10 fade-in">
+        <div class="glass-panel p-10 rounded-3xl shadow-2xl">
+            <div class="text-center mb-10">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-[0_0_30px_rgba(59,130,246,0.3)] mx-auto mb-6">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-dark-textHeading tracking-tight mb-2">EduTrack Sync</h1>
+                <p class="text-sm text-dark-text">Authenticate to access organizational data</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-2">Email Address</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        <input type="email" id="email" required class="w-full bg-dark-700/50 border border-dark-border text-dark-textHeading rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:border-brand-500 focus:bg-dark-700 transition-colors" placeholder="admin@edutrack.com">
+                    </div>
+                </div>
+                
+                <div>
+                    <div class="flex justify-between mb-2">
+                        <label class="block text-xs font-semibold text-gray-500 uppercase tracking-widest">Access Key</label>
+                        <a href="#" class="text-xs text-brand-500 hover:text-brand-400">Forgot?</a>
+                    </div>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        <input type="password" id="password" required class="w-full bg-dark-700/50 border border-dark-border text-dark-textHeading rounded-xl pl-11 pr-4 py-3 focus:outline-none focus:border-brand-500 focus:bg-dark-700 transition-colors" placeholder="••••••••">
+                    </div>
+                </div>
+
+                <button type="submit" id="loginBtn" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium rounded-xl py-3.5 shadow-[0_4px_14px_0_rgba(59,130,246,0.39)] hover:shadow-[0_6px_20px_rgba(59,130,246,0.23)] transition-all">
+                    Establish Connection <i class="fa-solid fa-arrow-right ml-2 opacity-70"></i>
+                </button>
+            </form>
+        </div>
+        
+        <p class="text-center text-xs text-gray-600 mt-8">Deployed via Secure Intranet &bull; v2.0</p>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Authenticating...`;
+            
+            try {
+                const req = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email: document.getElementById('email').value, password: document.getElementById('password').value })
+                });
+
+                if(req.ok) {
+                    const user = await req.json();
+                    localStorage.setItem('edutrack_user', JSON.stringify(user));
+                    
+                    Swal.fire({
+                        background: '#111',
+                        title: '<span class="text-white">Authenticated</span>',
+                        text: 'Redirecting to secure environment...',
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.href = user.role === 'ADMIN' ? '/admin_dashboard.html' : 
+                                               user.role === 'FACULTY' ? '/faculty_dashboard.html' : 
+                                               '/dept_head_dashboard.html';
+                    });
+                } else {
+                    Swal.fire({background: '#111', title: '<span class="text-white">Access Denied</span>', text: 'Invalid Credentials', icon: 'error'});
+                    btn.innerHTML = `Establish Connection <i class="fa-solid fa-arrow-right ml-2"></i>`;
+                }
+            } catch (err) {
+                Swal.fire({background: '#111', title: '<span class="text-white">Network Error</span>', text: 'Backend is unreachable', icon: 'error'});
+                btn.innerHTML = `Establish Connection <i class="fa-solid fa-arrow-right ml-2"></i>`;
+            }
+        });
+    </script>
+</body>
+</html>
